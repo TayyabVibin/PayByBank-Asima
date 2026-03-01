@@ -9,6 +9,7 @@ interface Payment {
   status: string;
   asima_payment_id: string;
   created_at: string;
+  google_review_url?: string;
 }
 
 export default function ReceiptPage() {
@@ -74,14 +75,24 @@ export default function ReceiptPage() {
         </p>
       </div>
       {payment.status === 'settled' && (
-        <a
-          href={`https://wa.me/?text=${whatsappText}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full py-2 px-4 bg-green-600 text-white text-center rounded-lg hover:bg-green-700"
-        >
-          Share via WhatsApp
-        </a>
+        <div className="flex gap-3">
+          <a
+            href={`https://wa.me/?text=${whatsappText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 py-2 px-4 bg-green-600 text-white text-center rounded-lg hover:bg-green-700"
+          >
+            Share via WhatsApp
+          </a>
+          <a
+            href={payment.google_review_url || 'https://www.google.com'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
+          >
+            Leave a review
+          </a>
+        </div>
       )}
     </div>
   );

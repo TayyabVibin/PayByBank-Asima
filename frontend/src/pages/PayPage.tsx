@@ -8,6 +8,7 @@ interface Payment {
   merchant_reference: string;
   status: string;
   redirect_to?: string;
+  google_review_url?: string;
 }
 
 export default function PayPage() {
@@ -114,7 +115,7 @@ export default function PayPage() {
             Share via WhatsApp
           </a>
           <a
-            href="https://www.google.com"
+            href={payment.google_review_url || 'https://www.google.com'}
             target="_blank"
             rel="noopener noreferrer"
             className="flex-1 py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
@@ -146,7 +147,7 @@ export default function PayPage() {
       <p className="text-2xl font-bold mb-2">£{(payment.amount / 100).toFixed(2)}</p>
       <p className="text-gray-600 mb-6">Reference: {payment.merchant_reference}</p>
       <a
-        href={payment.redirect_to}
+        href={`/pay/${payment.id}/select-bank`}
         className="block w-full py-3 px-4 bg-indigo-600 text-white text-center rounded-lg hover:bg-indigo-700 font-medium mb-4"
       >
         Pay via Bank

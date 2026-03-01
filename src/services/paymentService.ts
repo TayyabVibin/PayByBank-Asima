@@ -25,6 +25,7 @@ export interface Payment {
   account_number: string;
   sort_code: string;
   redirect_to?: string;
+  google_review_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -62,7 +63,10 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment 
     [uuidv4(), paymentId]
   );
 
-  const rows = await query<Payment>('SELECT * FROM payments WHERE id = ?', [paymentId]);
+  const rows = await query<Payment & { google_review_url?: string }>(
+    'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+    [paymentId]
+  );
   const payment = rows[0];
   if (!payment) throw new Error('Failed to create payment');
 
@@ -70,7 +74,10 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment 
 }
 
 export async function getPayment(id: string, poll = false): Promise<Payment | null> {
-  const rows = await query<Payment>('SELECT * FROM payments WHERE id = ?', [id]);
+  const rows = await query<Payment & { google_review_url?: string }>(
+    'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+    [id]
+  );
   let payment = rows[0];
   if (!payment) return null;
 
@@ -90,7 +97,10 @@ export async function getPayment(id: string, poll = false): Promise<Payment | nu
              VALUES (?, ?, ?, ?, 'polling')`,
             [uuidv4(), id, payment.status, ourStatus]
           );
-          const updated = await query<Payment>('SELECT * FROM payments WHERE id = ?', [id]);
+          const updated = await query<Payment & { google_review_url?: string }>(
+            'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+            [id]
+          );
           payment = updated[0]!;
         }
       }
