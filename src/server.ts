@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import paymentsRouter from './routes/payments.js';
 import webhooksRouter from './routes/webhooks.js';
+import adminRouter from './routes/admin.js';
+import merchantsRouter from './routes/merchants.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -11,13 +13,39 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
+
+// Capture raw body for webhook signature verification
+app.use(express.json({
+  verify: (req: express.Request & { rawBody?: Buffer }, _res, buf) => {
+    if (req.path?.startsWith('/webhooks')) {
+      req.rawBody = buf;
+    }
+  },
+}));
 
 // API routes
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'paybybank-poc' });
 });
+
+// Proxy to Asima Mock for banks list
+app.get('/api/banks', async (_req, res) => {
+  try {
+    const url = `${process.env.ASIMA_API_URL || 'http://localhost:4000'}/v1/banks?type=pis`;
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${process.env.ASIMA_API_TOKEN || 'mock-token'}` },
+    });
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    console.error('Banks proxy error:', err);
+    res.status(502).json({ error: 'Failed to fetch banks' });
+  }
+});
+
 app.use('/api/payments', paymentsRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/merchants', merchantsRouter);
 app.use('/webhooks', webhooksRouter);
 
 // Serve frontend static files in production (when built)

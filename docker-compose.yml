@@ -4,16 +4,20 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: /data/paybybank.sqlite
+      DATABASE_URL: postgresql://paybybank:paybybank@db:5432/paybybank
       ASIMA_API_URL: http://asima-mock:4000
+      ASIMA_PUBLIC_URL: http://localhost:4000
       ASIMA_API_TOKEN: mock-token
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-poc-webhook-secret}
+      APP_WEBHOOK_URL: http://app:3000/webhooks/asima
+      APP_PUBLIC_URL: http://localhost:3000
       PORT: 3000
       NODE_ENV: production
-    volumes:
-      - appdata:/data
     depends_on:
-      - asima-mock
+      db:
+        condition: service_healthy
+      asima-mock:
+        condition: service_started
 
   asima-mock:
     build: ./asima-mock
@@ -23,7 +27,23 @@ services:
       PORT: 4000
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-poc-webhook-secret}
       APP_WEBHOOK_URL: http://app:3000/webhooks/asima
-      APP_REDIRECT_BASE: http://localhost:3000
+      APP_REDIRECT_BASE: http://localhost:4000
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: paybybank
+      POSTGRES_PASSWORD: paybybank
+      POSTGRES_DB: paybybank
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paybybank"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
-  appdata:
+  pgdata:

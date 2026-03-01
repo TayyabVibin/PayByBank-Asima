@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getPayment, updatePaymentStatus } from './store.js';
+import { sendWebhook } from './webhookSender.js';
 
 export const authRouter = Router();
 
@@ -41,15 +42,21 @@ authRouter.get('/simulate/:asimaPaymentId', (req, res) => {
 });
 
 /**
- * Confirm handler - updates status and redirects. Webhook sending pending.
+ * Confirm handler - sends webhook, updates status, redirects.
  */
 authRouter.get('/confirm/:asimaPaymentId/:status', async (req, res) => {
   const { asimaPaymentId, status } = req.params;
   const redirect = req.query.redirect as string;
 
-  updatePaymentStatus(asimaPaymentId, status.charAt(0).toUpperCase() + status.slice(1));
+  const asimaStatus = status.charAt(0).toUpperCase() + status.slice(1);
+  updatePaymentStatus(asimaPaymentId, asimaStatus);
 
-  // TODO: Send webhook to app
+  try {
+    await sendWebhook(asimaPaymentId, asimaStatus);
+  } catch (err) {
+    console.error('Webhook send failed:', err);
+  }
+
   if (redirect) {
     return res.redirect(redirect);
   }

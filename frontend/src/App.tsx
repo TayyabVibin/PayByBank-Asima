@@ -2,8 +2,10 @@ import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
 import PayPage from './pages/PayPage';
+import ReceiptPage from './pages/ReceiptPage';
 import MerchantDashboard from './pages/MerchantDashboard';
 import AdminMerchants from './pages/AdminMerchants';
+import AdminTransactions from './pages/AdminTransactions';
 
 function App() {
   return (
@@ -11,8 +13,10 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/pay/:id" element={<PayPage />} />
+        <Route path="/receipt/:id" element={<ReceiptPage />} />
         <Route path="/merchant" element={<MerchantDashboard />} />
         <Route path="/admin" element={<AdminMerchants />} />
+        <Route path="/admin/transactions" element={<AdminTransactions />} />
       </Routes>
     </Layout>
   );

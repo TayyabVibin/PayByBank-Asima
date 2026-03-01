@@ -37,7 +37,7 @@ docker-compose up --build
    # Edit .env  (Reach out to me and I will provide you the Secret File)
    ```
 
-3. **Database** (SQLite - file created automatically)
+3. **Database** (PostgreSQL)
 
    ```bash
    npm run db:migrate

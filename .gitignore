@@ -13,11 +13,6 @@ frontend/dist/
 .env.local
 .env.*.local
 
-# SQLite
-data/
-*.sqlite
-*.sqlite3
-
 # IDE
 .idea/
 .vscode/

@@ -23,6 +23,9 @@ export default function Layout({ children }: LayoutProps) {
             <Link to="/admin" className="text-gray-600 hover:text-indigo-600">
               Admin
             </Link>
+            <Link to="/admin/transactions" className="text-gray-600 hover:text-indigo-600">
+              Transactions
+            </Link>
           </div>
         </div>
       </nav>

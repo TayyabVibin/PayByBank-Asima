@@ -8,7 +8,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Build backend
+# Stage 2: Build backend (frontend built separately in stage 1)
 FROM node:20-alpine AS backend-build
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN npm ci
 
 COPY tsconfig.json ./
 COPY src/ ./src/
-RUN npm run build
+RUN npx tsc && node -e "require('fs').copyFileSync('src/db/schema.sql','dist/db/schema.sql')"
 
 # Stage 3: Production
 FROM node:20-alpine

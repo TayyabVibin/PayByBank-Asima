@@ -1,15 +1,43 @@
 import { Router } from 'express';
+import { createPayment, getPayment } from '../services/paymentService.js';
 
 const router = Router();
 
-// POST /api/payments - Create payment (implementation pending)
-router.post('/', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
+router.post('/', async (req, res) => {
+  try {
+    const { merchant_id, amount, merchant_reference, redirect_url, creditor } = req.body;
+    if (!merchant_id || !amount || !merchant_reference || !creditor) {
+      return res.status(400).json({
+        error: 'Missing required fields: merchant_id, amount, merchant_reference, creditor',
+      });
+    }
+    const payment = await createPayment({
+      merchant_id,
+      amount: Number(amount),
+      merchant_reference,
+      redirect_url,
+      creditor,
+    });
+    res.status(201).json(payment);
+  } catch (err) {
+    console.error('Create payment error:', err);
+    res.status(500).json({ error: 'Failed to create payment' });
+  }
 });
 
-// GET /api/payments/:id - Payment status (implementation pending)
-router.get('/:id', (req, res) => {
-  res.status(501).json({ error: 'Not implemented', id: req.params.id });
+router.get('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const poll = req.query.poll === 'true';
+    const payment = await getPayment(id, poll);
+    if (!payment) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+    res.json(payment);
+  } catch (err) {
+    console.error('Get payment error:', err);
+    res.status(500).json({ error: 'Failed to get payment' });
+  }
 });
 
 export default router;
