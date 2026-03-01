@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 interface Payment {
   id: string;
@@ -54,7 +54,13 @@ export default function PayPage() {
   if (error || !payment) {
     return (
       <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow text-center">
-        <p className="text-red-600">{error || 'Payment not found'}</p>
+        <p className="text-red-600 mb-4">{error || 'Payment not found'}</p>
+        <p className="text-gray-600 text-sm mb-4">
+          This link may be invalid or expired. Create a payment from the Merchant Dashboard to get a valid payment link.
+        </p>
+        <Link to="/merchant" className="text-indigo-600 hover:underline">
+          Go to Merchant Dashboard
+        </Link>
       </div>
     );
   }

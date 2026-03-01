@@ -22,11 +22,11 @@ async function migrate() {
     console.log('Seeded default merchant.');
   }
 
-  console.log('Database migration completed.');
+  console.log('Database initialized.');
   process.exit(0);
 }
 
 migrate().catch((err) => {
-  console.error('Migration failed:', err);
+  console.error('Database init failed:', err);
   process.exit(1);
 });

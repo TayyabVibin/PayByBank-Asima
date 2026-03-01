@@ -14,7 +14,7 @@ export default function Layout({ children }: LayoutProps) {
             PayByBank POC
           </Link>
           <div className="flex gap-4">
-            <Link to="/pay/demo" className="text-gray-600 hover:text-indigo-600">
+            <Link to="/" className="text-gray-600 hover:text-indigo-600">
               Pay
             </Link>
             <Link to="/merchant" className="text-gray-600 hover:text-indigo-600">

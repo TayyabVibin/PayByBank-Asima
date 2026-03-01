@@ -37,7 +37,7 @@ docker-compose up --build
    # Edit .env  (Reach out to me and I will provide you the Secret File)
    ```
 
-3. **Database** (PostgreSQL)
+3. **Database** (PostgreSQL — creates schema and seeds default merchant)
 
    ```bash
    npm run db:migrate

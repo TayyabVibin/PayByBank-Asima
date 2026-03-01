@@ -25,9 +25,14 @@ router.post('/', async (req, res) => {
   }
 });
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    if (!id || !UUID_REGEX.test(id)) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
     const poll = req.query.poll === 'true';
     const payment = await getPayment(id, poll);
     if (!payment) {
