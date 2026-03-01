@@ -6,6 +6,8 @@ Pay-by-Bank QR Code Payments Web MVP — Proof of Concept demonstrating payment 
 
 **No local Node, PostgreSQL, or tooling required.**
 
+Open the terminal and run the following command:
+
 ```bash
 docker-compose up --build
 ```
