@@ -1,0 +1,10 @@
+node_modules
+frontend/node_modules
+asima-mock/node_modules
+.git
+.env
+.env.*
+*.log
+dist
+frontend/dist
+asima-mock/dist

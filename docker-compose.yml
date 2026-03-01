@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: /data/paybybank.sqlite
+      ASIMA_API_URL: http://asima-mock:4000
+      ASIMA_API_TOKEN: mock-token
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-poc-webhook-secret}
+      PORT: 3000
+      NODE_ENV: production
+    volumes:
+      - appdata:/data
+    depends_on:
+      - asima-mock
+
+  asima-mock:
+    build: ./asima-mock
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-poc-webhook-secret}
+      APP_WEBHOOK_URL: http://app:3000/webhooks/asima
+      APP_REDIRECT_BASE: http://localhost:3000
+
+volumes:
+  appdata:
