@@ -6,6 +6,7 @@ interface Merchant {
   account_number: string;
   sort_code: string;
   status: string;
+  active?: boolean;
   created_at: string;
 }
 
@@ -61,6 +62,17 @@ export default function AdminMerchants() {
     });
     setMerchants((prev) =>
       prev.map((m) => (m.id === id ? { ...m, status } : m))
+    );
+  };
+
+  const toggleActive = async (id: string, active: boolean) => {
+    await fetch(`/api/admin/merchants/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    });
+    setMerchants((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, active } : m))
     );
   };
 
@@ -145,6 +157,7 @@ export default function AdminMerchants() {
               <th className="text-left px-4 py-3">Business</th>
               <th className="text-left px-4 py-3">Account</th>
               <th className="text-left px-4 py-3">Status</th>
+              <th className="text-left px-4 py-3">Active</th>
               <th className="text-left px-4 py-3">Actions</th>
             </tr>
           </thead>
@@ -167,6 +180,16 @@ export default function AdminMerchants() {
                   >
                     {m.status}
                   </span>
+                </td>
+                <td className="px-4 py-3">
+                  {m.status === 'approved' && (
+                    <button
+                      onClick={() => toggleActive(m.id, !(m.active !== false))}
+                      className={`text-sm px-2 py-1 rounded ${m.active !== false ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}
+                    >
+                      {m.active !== false ? 'Active' : 'Suspended'}
+                    </button>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   {m.status === 'pending' && (

@@ -26,6 +26,8 @@ export interface Payment {
   sort_code: string;
   redirect_to?: string;
   google_review_url?: string;
+  whatsapp_enabled?: boolean;
+  email_receipt_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -33,7 +35,7 @@ export interface Payment {
 const APP_PUBLIC_URL = process.env.APP_PUBLIC_URL || 'http://localhost:3000';
 
 export async function createPayment(input: CreatePaymentInput): Promise<Payment & { redirect_to: string }> {
-  const { merchant_id, amount, merchant_reference, redirect_url, creditor } = input;
+  const { merchant_id, amount, merchant_reference, redirect_url, creditor, description } = input;
   const paymentId = uuidv4();
   const webhookUrl = process.env.APP_WEBHOOK_URL || 'http://localhost:3000/webhooks/asima';
   const finalRedirectUrl = redirect_url || `${APP_PUBLIC_URL}/pay/${paymentId}?return=1`;
@@ -52,9 +54,9 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment 
   const redirectTo = String(asimaData.redirect_to || '');
 
   await run(
-    `INSERT INTO payments (id, merchant_id, asima_payment_id, merchant_reference, amount, currency, status, redirect_url, creditor_name, account_number, sort_code)
-     VALUES (?, ?, ?, ?, ?, 'GBP', 'created', ?, ?, ?, ?)`,
-    [paymentId, merchant_id, asimaPaymentId, merchant_reference, amount, finalRedirectUrl, creditor.name, creditor.account_number, creditor.sort_code]
+    `INSERT INTO payments (id, merchant_id, asima_payment_id, merchant_reference, amount, currency, status, redirect_url, creditor_name, account_number, sort_code, description)
+     VALUES (?, ?, ?, ?, ?, 'GBP', 'created', ?, ?, ?, ?, ?)`,
+    [paymentId, merchant_id, asimaPaymentId, merchant_reference, amount, finalRedirectUrl, creditor.name, creditor.account_number, creditor.sort_code, description || null]
   );
 
   await run(
@@ -63,8 +65,8 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment 
     [uuidv4(), paymentId]
   );
 
-  const rows = await query<Payment & { google_review_url?: string }>(
-    'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+  const rows = await query<Payment & { google_review_url?: string; whatsapp_enabled?: boolean; email_receipt_enabled?: boolean }>(
+    'SELECT p.*, m.google_review_url, m.whatsapp_enabled, m.email_receipt_enabled FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
     [paymentId]
   );
   const payment = rows[0];
@@ -74,8 +76,8 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment 
 }
 
 export async function getPayment(id: string, poll = false): Promise<Payment | null> {
-  const rows = await query<Payment & { google_review_url?: string }>(
-    'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+  const rows = await query<Payment & { google_review_url?: string; whatsapp_enabled?: boolean; email_receipt_enabled?: boolean }>(
+    'SELECT p.*, m.google_review_url, m.whatsapp_enabled, m.email_receipt_enabled FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
     [id]
   );
   let payment = rows[0];
@@ -97,8 +99,8 @@ export async function getPayment(id: string, poll = false): Promise<Payment | nu
              VALUES (?, ?, ?, ?, 'polling')`,
             [uuidv4(), id, payment.status, ourStatus]
           );
-          const updated = await query<Payment & { google_review_url?: string }>(
-            'SELECT p.*, m.google_review_url FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
+          const updated = await query<Payment & { google_review_url?: string; whatsapp_enabled?: boolean; email_receipt_enabled?: boolean }>(
+            'SELECT p.*, m.google_review_url, m.whatsapp_enabled, m.email_receipt_enabled FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?',
             [id]
           );
           payment = updated[0]!;

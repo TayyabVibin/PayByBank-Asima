@@ -1,7 +1,17 @@
-import { useState, useEffect } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 
+const MERCHANT_STORAGE_KEY = 'selected_merchant_id';
 const DEFAULT_MERCHANT_ID = 'a0000000-0000-0000-0000-000000000001';
+
+interface Merchant {
+  id: string;
+  business_name: string;
+  account_number: string;
+  sort_code: string;
+  status: string;
+}
 
 interface Payment {
   id: string;
@@ -13,21 +23,50 @@ interface Payment {
 }
 
 export default function MerchantDashboard() {
+  const [merchants, setMerchants] = useState<Merchant[]>([]);
+  const [merchantId, setMerchantId] = useState<string>(() => {
+    return sessionStorage.getItem(MERCHANT_STORAGE_KEY) || DEFAULT_MERCHANT_ID;
+  });
   const [tab, setTab] = useState<'generate' | 'transactions' | 'history'>('generate');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
+  const [description, setDescription] = useState('');
   const [createdPayment, setCreatedPayment] = useState<Payment | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    fetch('/api/admin/merchants')
+      .then((r) => r.json())
+      .then((data: Merchant[]) => {
+        setMerchants(data.filter((m) => m.status === 'approved'));
+        if (data.length > 0 && !sessionStorage.getItem(MERCHANT_STORAGE_KEY)) {
+          const firstApproved = data.find((m) => m.status === 'approved');
+          if (firstApproved) setMerchantId(firstApproved.id);
+        }
+      })
+      .catch(() => setMerchants([]));
+  }, []);
+
+  useEffect(() => {
+    sessionStorage.setItem(MERCHANT_STORAGE_KEY, merchantId);
+  }, [merchantId]);
+
+  const selectedMerchant = merchants.find((m) => m.id === merchantId) || {
+    id: merchantId,
+    business_name: 'Demo Merchant',
+    account_number: '12345678',
+    sort_code: '123456',
+  };
+
+  useEffect(() => {
     if (tab === 'transactions' || tab === 'history') {
-      fetch(`/api/merchants/${DEFAULT_MERCHANT_ID}/payments?limit=20`)
+      fetch(`/api/merchants/${merchantId}/payments?limit=20`)
         .then((r) => r.json())
         .then(setPayments)
         .catch(() => setPayments([]));
     }
-  }, [tab]);
+  }, [tab, merchantId]);
 
   const handleCreatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,13 +78,14 @@ export default function MerchantDashboard() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          merchant_id: DEFAULT_MERCHANT_ID,
+          merchant_id: merchantId,
           amount: amt,
           merchant_reference: reference,
+          description: description.trim() || undefined,
           creditor: {
-            name: 'Demo Merchant',
-            account_number: '12345678',
-            sort_code: '123456',
+            name: selectedMerchant.business_name,
+            account_number: selectedMerchant.account_number,
+            sort_code: selectedMerchant.sort_code,
           },
         }),
       });
@@ -74,10 +114,51 @@ export default function MerchantDashboard() {
   const payUrl = createdPayment
     ? `${window.location.origin}/pay/${createdPayment.id}`
     : '';
+  const qrCanvasRef = useRef<HTMLDivElement>(null);
+
+  const downloadQR = () => {
+    const canvas = qrCanvasRef.current?.querySelector('canvas');
+    if (!canvas || !payUrl) return;
+    const link = document.createElement('a');
+    link.download = `payment-qr-${createdPayment?.merchant_reference || 'payment'}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  const shareText = `Pay £${createdPayment ? (createdPayment.amount / 100).toFixed(2) : '0.00'} - ${payUrl}`;
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h2 className="text-2xl font-semibold mb-6">Merchant Dashboard</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-semibold">Merchant Dashboard</h2>
+        <div className="flex items-center gap-3">
+          <label className="text-sm text-gray-600">Merchant:</label>
+          <select
+            value={merchantId}
+            onChange={(e) => setMerchantId(e.target.value)}
+            className="border rounded-lg px-3 py-2 text-sm"
+          >
+            {merchants.length > 0 ? (
+              merchants.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.business_name}
+                </option>
+              ))
+            ) : (
+              <option value={merchantId}>{selectedMerchant.business_name}</option>
+            )}
+          </select>
+          <Link to="/merchant/settings" className="text-sm text-indigo-600 hover:underline">
+            Settings
+          </Link>
+          <Link to="/merchant/receipts" className="text-sm text-indigo-600 hover:underline">
+            Receipts
+          </Link>
+          <Link to="/merchant/support" className="text-sm text-indigo-600 hover:underline">
+            Support
+          </Link>
+        </div>
+      </div>
 
       <div className="flex gap-2 mb-6">
         {(['generate', 'transactions', 'history'] as const).map((t) => (
@@ -118,6 +199,16 @@ export default function MerchantDashboard() {
                 required
               />
             </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description (optional)</label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2"
+                placeholder="e.g. Order #123"
+              />
+            </div>
             <button
               type="submit"
               disabled={loading}
@@ -131,7 +222,12 @@ export default function MerchantDashboard() {
             <div className="mt-6 pt-6 border-t">
               <p className="text-sm text-gray-600 mb-2">Payment created. Share this link or QR:</p>
               <div className="flex gap-4 items-start">
-                <QRCodeSVG value={payUrl} size={128} />
+                <div className="relative">
+                  <QRCodeSVG value={payUrl} size={128} />
+                  <div ref={qrCanvasRef} className="absolute -left-[9999px] top-0">
+                    <QRCodeCanvas value={payUrl} size={256} />
+                  </div>
+                </div>
                 <div className="flex-1">
                   <a
                     href={payUrl}
@@ -141,12 +237,34 @@ export default function MerchantDashboard() {
                   >
                     {payUrl}
                   </a>
-                  <button
-                    onClick={() => navigator.clipboard.writeText(payUrl)}
-                    className="block mt-2 text-sm text-gray-600 hover:text-indigo-600"
-                  >
-                    Copy link
-                  </button>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(payUrl)}
+                      className="text-sm text-gray-600 hover:text-indigo-600"
+                    >
+                      Copy link
+                    </button>
+                    <button
+                      onClick={downloadQR}
+                      className="text-sm text-gray-600 hover:text-indigo-600"
+                    >
+                      Download QR
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-gray-600 hover:text-indigo-600"
+                    >
+                      Share via WhatsApp
+                    </a>
+                    <a
+                      href={`mailto:?subject=${encodeURIComponent('Payment link')}&body=${encodeURIComponent(shareText)}`}
+                      className="text-sm text-gray-600 hover:text-indigo-600"
+                    >
+                      Share via Email
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -167,7 +285,7 @@ export default function MerchantDashboard() {
             </div>
           </div>
           <a
-            href={`/api/merchants/${DEFAULT_MERCHANT_ID}/payments/export`}
+            href={`/api/merchants/${merchantId}/payments/export`}
             className="inline-block mb-4 text-indigo-600 hover:underline"
           >
             Export CSV

@@ -6,6 +6,7 @@ import paymentsRouter from './routes/payments.js';
 import webhooksRouter from './routes/webhooks.js';
 import adminRouter from './routes/admin.js';
 import merchantsRouter from './routes/merchants.js';
+import supportRouter from './routes/support.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -46,6 +47,7 @@ app.get('/api/banks', async (_req, res) => {
 app.use('/api/payments', paymentsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/merchants', merchantsRouter);
+app.use('/api/support', supportRouter);
 app.use('/webhooks', webhooksRouter);
 
 // Serve frontend static files in production (when built)

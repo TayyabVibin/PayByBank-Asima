@@ -5,7 +5,7 @@ const router = Router();
 
 router.post('/', async (req, res) => {
   try {
-    const { merchant_id, amount, merchant_reference, redirect_url, creditor } = req.body;
+    const { merchant_id, amount, merchant_reference, redirect_url, creditor, description } = req.body;
     if (!merchant_id || !amount || !merchant_reference || !creditor) {
       return res.status(400).json({
         error: 'Missing required fields: merchant_id, amount, merchant_reference, creditor',
@@ -17,6 +17,7 @@ router.post('/', async (req, res) => {
       merchant_reference,
       redirect_url,
       creditor,
+      description,
     });
     res.status(201).json(payment);
   } catch (err) {

@@ -11,6 +11,13 @@ async function migrate() {
 
   await exec(schema);
 
+  // Add merchant columns (idempotent)
+  await exec(`
+    ALTER TABLE merchants ADD COLUMN IF NOT EXISTS whatsapp_enabled BOOLEAN DEFAULT true;
+    ALTER TABLE merchants ADD COLUMN IF NOT EXISTS email_receipt_enabled BOOLEAN DEFAULT true;
+    ALTER TABLE merchants ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true;
+  `);
+
   // Seed default merchant for POC
   const { query } = await import('./client.js');
   const existing = await query<{ count: string }>('SELECT COUNT(*)::text as count FROM merchants');
@@ -21,6 +28,21 @@ async function migrate() {
     `);
     console.log('Seeded default merchant.');
   }
+
+  // Add description to payments
+  await exec(`ALTER TABLE payments ADD COLUMN IF NOT EXISTS description TEXT`);
+
+  // Create support_requests table
+  await exec(`
+    CREATE TABLE IF NOT EXISTS support_requests (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      merchant_id UUID REFERENCES merchants(id),
+      payment_id UUID REFERENCES payments(id),
+      subject VARCHAR(255),
+      message TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
 
   console.log('Database initialized.');
   process.exit(0);

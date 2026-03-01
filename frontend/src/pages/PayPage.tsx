@@ -9,6 +9,10 @@ interface Payment {
   status: string;
   redirect_to?: string;
   google_review_url?: string;
+  whatsapp_enabled?: boolean;
+  email_receipt_enabled?: boolean;
+  account_number?: string;
+  sort_code?: string;
 }
 
 export default function PayPage() {
@@ -80,9 +84,12 @@ export default function PayPage() {
 
   if (payment.status === 'settled') {
     const receiptUrl = `${window.location.origin}/receipt/${payment.id}`;
-    const whatsappText = encodeURIComponent(
-      `I paid £${(payment.amount / 100).toFixed(2)} to ${payment.creditor_name}. Receipt: ${receiptUrl}`
-    );
+    const summary = `I paid £${(payment.amount / 100).toFixed(2)} to ${payment.creditor_name}. Receipt: ${receiptUrl}`;
+    const whatsappText = encodeURIComponent(summary);
+    const emailSubject = encodeURIComponent(`Payment receipt - ${payment.merchant_reference}`);
+    const emailBody = encodeURIComponent(summary);
+    const showWhatsApp = payment.whatsapp_enabled !== false;
+    const showEmail = payment.email_receipt_enabled !== false;
     return (
       <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow">
         <div className="text-center mb-6">
@@ -105,20 +112,30 @@ export default function PayPage() {
             <span>{payment.merchant_reference}</span>
           </p>
         </div>
-        <div className="flex gap-3">
-          <a
-            href={`https://wa.me/?text=${whatsappText}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 py-2 px-4 bg-green-600 text-white rounded-lg text-center hover:bg-green-700"
-          >
-            Share via WhatsApp
-          </a>
+        <div className="flex flex-wrap gap-3">
+          {showWhatsApp && (
+            <a
+              href={`https://wa.me/?text=${whatsappText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-w-[120px] py-2 px-4 bg-green-600 text-white rounded-lg text-center hover:bg-green-700"
+            >
+              Share via WhatsApp
+            </a>
+          )}
+          {showEmail && (
+            <a
+              href={`mailto:?subject=${emailSubject}&body=${emailBody}`}
+              className="flex-1 min-w-[120px] py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
+            >
+              Email receipt
+            </a>
+          )}
           <a
             href={payment.google_review_url || 'https://www.google.com'}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
+            className="flex-1 min-w-[120px] py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
           >
             Leave a review
           </a>
@@ -155,12 +172,17 @@ export default function PayPage() {
 
       <div className="mt-6 pt-6 border-t">
         <p className="text-sm font-medium text-gray-700 mb-2">Or pay by manual bank transfer</p>
-        <p className="text-sm text-gray-600 mb-1">
-          Use the reference above when making your transfer. The merchant will confirm receipt.
+        <p className="text-sm text-gray-600 mb-2">
+          If Open Banking is unavailable, transfer directly to:
         </p>
+        <div className="text-sm bg-gray-50 p-3 rounded-lg space-y-1">
+          <p><span className="text-gray-600">Pay to:</span> {payment.creditor_name}</p>
+          <p><span className="text-gray-600">Sort code:</span> {payment.sort_code ? `${payment.sort_code.slice(0, 2)}-${payment.sort_code.slice(2, 4)}-${payment.sort_code.slice(4, 6)}` : '—'}</p>
+          <p><span className="text-gray-600">Account:</span> {payment.account_number || '—'}</p>
+          <p><span className="text-gray-600">Reference:</span> {payment.merchant_reference}</p>
+        </div>
         <p className="text-xs text-gray-500 mt-2">
-          If Open Banking is unavailable, you can transfer directly to the merchant&apos;s bank account.
-          Contact them for account details.
+          The merchant will confirm receipt once the transfer is received.
         </p>
       </div>
     </div>

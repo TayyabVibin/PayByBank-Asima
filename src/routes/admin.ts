@@ -62,6 +62,10 @@ router.patch('/merchants/:id', async (req, res) => {
       updates.push('google_review_url = ?');
       params.push(google_review_url);
     }
+    if (req.body.active !== undefined) {
+      updates.push('active = ?');
+      params.push(Boolean(req.body.active));
+    }
 
     if (updates.length === 0) {
       return res.status(400).json({ error: 'No valid updates' });
@@ -82,7 +86,7 @@ router.patch('/merchants/:id', async (req, res) => {
 
 router.get('/transactions', async (req, res) => {
   try {
-    const { merchant_id, status, limit = '100' } = req.query;
+    const { merchant_id, status, limit = '100', search, from, to } = req.query;
     let sql = `
       SELECT p.*, m.business_name as merchant_name
       FROM payments p
@@ -99,6 +103,18 @@ router.get('/transactions', async (req, res) => {
       sql += ' AND p.status = ?';
       params.push(status);
     }
+    if (search && typeof search === 'string') {
+      sql += ' AND p.merchant_reference ILIKE ?';
+      params.push(`%${search}%`);
+    }
+    if (from && typeof from === 'string') {
+      sql += ' AND p.created_at >= ?';
+      params.push(from);
+    }
+    if (to && typeof to === 'string') {
+      sql += ' AND p.created_at <= ?';
+      params.push(to);
+    }
     sql += ' ORDER BY p.created_at DESC LIMIT ?';
     params.push(Number(limit) || 100);
 
@@ -107,6 +123,69 @@ router.get('/transactions', async (req, res) => {
   } catch (err) {
     console.error('List transactions error:', err);
     res.status(500).json({ error: 'Failed to list transactions' });
+  }
+});
+
+router.get('/transactions/export', async (req, res) => {
+  try {
+    const { merchant_id, status, search, from, to } = req.query;
+    let sql = `
+      SELECT p.*, m.business_name as merchant_name
+      FROM payments p
+      LEFT JOIN merchants m ON p.merchant_id = m.id
+      WHERE 1=1
+    `;
+    const params: unknown[] = [];
+
+    if (merchant_id) {
+      sql += ' AND p.merchant_id = ?';
+      params.push(merchant_id);
+    }
+    if (status) {
+      sql += ' AND p.status = ?';
+      params.push(status);
+    }
+    if (search && typeof search === 'string') {
+      sql += ' AND p.merchant_reference ILIKE ?';
+      params.push(`%${search}%`);
+    }
+    if (from && typeof from === 'string') {
+      sql += ' AND p.created_at >= ?';
+      params.push(from);
+    }
+    if (to && typeof to === 'string') {
+      sql += ' AND p.created_at <= ?';
+      params.push(to);
+    }
+    sql += ' ORDER BY p.created_at DESC';
+
+    const rows = (await query(sql, params)) as Record<string, unknown>[];
+    const headers = ['id', 'asima_payment_id', 'merchant_id', 'merchant_name', 'merchant_reference', 'amount', 'currency', 'status', 'creditor_name', 'account_number', 'sort_code', 'created_at', 'updated_at'];
+    const csv = [headers.join(',')];
+    for (const row of rows) {
+      csv.push(headers.map((h) => JSON.stringify(String(row[h] ?? ''))).join(','));
+    }
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="admin-transactions.csv"');
+    res.send(csv.join('\n'));
+  } catch (err) {
+    console.error('Export transactions error:', err);
+    res.status(500).json({ error: 'Failed to export transactions' });
+  }
+});
+
+router.get('/payments/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const paymentRows = await query('SELECT p.*, m.business_name as merchant_name FROM payments p LEFT JOIN merchants m ON p.merchant_id = m.id WHERE p.id = ?', [id]);
+    if (!paymentRows.length) return res.status(404).json({ error: 'Payment not found' });
+    const historyRows = await query('SELECT from_status, to_status, source, created_at FROM payment_status_history WHERE payment_id = ? ORDER BY created_at ASC', [id]);
+    const payment = paymentRows[0] as Record<string, unknown>;
+    res.json({ ...payment, status_history: historyRows });
+  } catch (err) {
+    console.error('Get payment detail error:', err);
+    res.status(500).json({ error: 'Failed to get payment' });
   }
 });
 

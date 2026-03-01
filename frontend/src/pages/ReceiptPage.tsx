@@ -10,6 +10,8 @@ interface Payment {
   asima_payment_id: string;
   created_at: string;
   google_review_url?: string;
+  whatsapp_enabled?: boolean;
+  email_receipt_enabled?: boolean;
 }
 
 export default function ReceiptPage() {
@@ -43,9 +45,12 @@ export default function ReceiptPage() {
   }
 
   const receiptUrl = `${window.location.origin}/receipt/${payment.id}`;
-  const whatsappText = encodeURIComponent(
-    `I paid £${(payment.amount / 100).toFixed(2)} to ${payment.creditor_name}. Receipt: ${receiptUrl}`
-  );
+  const summary = `I paid £${(payment.amount / 100).toFixed(2)} to ${payment.creditor_name}. Receipt: ${receiptUrl}`;
+  const whatsappText = encodeURIComponent(summary);
+  const emailSubject = encodeURIComponent(`Payment receipt - ${payment.merchant_reference}`);
+  const emailBody = encodeURIComponent(summary);
+  const showWhatsApp = payment.status === 'settled' && payment.whatsapp_enabled !== false;
+  const showEmail = payment.status === 'settled' && payment.email_receipt_enabled !== false;
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow">
@@ -75,20 +80,30 @@ export default function ReceiptPage() {
         </p>
       </div>
       {payment.status === 'settled' && (
-        <div className="flex gap-3">
-          <a
-            href={`https://wa.me/?text=${whatsappText}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 py-2 px-4 bg-green-600 text-white text-center rounded-lg hover:bg-green-700"
-          >
-            Share via WhatsApp
-          </a>
+        <div className="flex flex-wrap gap-3">
+          {showWhatsApp && (
+            <a
+              href={`https://wa.me/?text=${whatsappText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-w-[120px] py-2 px-4 bg-green-600 text-white rounded-lg text-center hover:bg-green-700"
+            >
+              Share via WhatsApp
+            </a>
+          )}
+          {showEmail && (
+            <a
+              href={`mailto:?subject=${emailSubject}&body=${emailBody}`}
+              className="flex-1 min-w-[120px] py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
+            >
+              Email receipt
+            </a>
+          )}
           <a
             href={payment.google_review_url || 'https://www.google.com'}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
+            className="flex-1 min-w-[120px] py-2 px-4 border border-gray-300 rounded-lg text-center hover:bg-gray-50"
           >
             Leave a review
           </a>
